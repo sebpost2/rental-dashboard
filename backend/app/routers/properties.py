@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.deps import get_current_user, get_owned_property
+from app.models.expense import Expense
+from app.models.income import Income
 from app.models.property import Property
 from app.models.user import User
 from app.schemas.property import PropertyCreate, PropertyRead, PropertyUpdate
@@ -42,7 +44,10 @@ def update_property(
     prop: Property = Depends(get_owned_property),
     db: Session = Depends(get_db),
 ):
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    # Every column is NOT NULL, so an explicit null means "leave unchanged",
+    # the same as omitting the field.
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    for field, value in changes.items():
         setattr(prop, field, value)
     db.commit()
     db.refresh(prop)
@@ -54,5 +59,13 @@ def delete_property(
     prop: Property = Depends(get_owned_property),
     db: Session = Depends(get_db),
 ):
+    # The ledger foreign keys have no ON DELETE CASCADE, so the property's
+    # incomes and expenses go first, in the same transaction as the property.
+    db.query(Income).filter(Income.property_id == prop.id).delete(
+        synchronize_session=False
+    )
+    db.query(Expense).filter(Expense.property_id == prop.id).delete(
+        synchronize_session=False
+    )
     db.delete(prop)
     db.commit()

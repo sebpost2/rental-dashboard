@@ -1,9 +1,10 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app.core.config import settings
+from app.core.deps import verify_origin
 from app.core.limiter import limiter
 from app.routers.auth import router as auth_router
 from app.routers.expenses import router as expenses_router
@@ -21,10 +22,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# The session cookie is SameSite=None in production, so the routers that
+# change data check the Origin header too (login and logout do it per route).
+csrf_guard = [Depends(verify_origin)]
+
 app.include_router(auth_router)
-app.include_router(properties_router)
-app.include_router(income_router)
-app.include_router(expenses_router)
+app.include_router(properties_router, dependencies=csrf_guard)
+app.include_router(income_router, dependencies=csrf_guard)
+app.include_router(expenses_router, dependencies=csrf_guard)
 app.include_router(reports_router)
 
 

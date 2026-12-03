@@ -12,9 +12,9 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 
 def verify_origin(request: Request) -> None:
-    """CSRF guard for endpoints browsers can hit without a CORS preflight
-    (form-urlencoded/no-body POSTs). Rejects if Origin is present and not
-    an allowed origin; browsers always send Origin on such requests."""
+    """CSRF guard for cookie-authenticated routes: login, logout and the routers
+    that change data (see app/main.py). Rejects if Origin is present and not
+    an allowed origin; browsers send Origin on every cross-site write."""
     origin = request.headers.get("origin")
     if origin is not None and origin not in settings.cors_origin_list:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin")

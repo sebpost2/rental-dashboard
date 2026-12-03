@@ -15,7 +15,7 @@ Boot 4, and the frontend runs against it unchanged:
 ## Stack
 
 - **Backend** (`backend/`): FastAPI, SQLAlchemy, Alembic, PostgreSQL. JWT
-  auth in an httpOnly cookie, rate-limited login (slowapi). 41 pytest tests,
+  auth in an httpOnly cookie, rate-limited login (slowapi). 52 pytest tests,
   written test-first.
 - **Frontend** (`frontend/`): Next.js (App Router), TypeScript, Tailwind,
   shadcn/ui.
