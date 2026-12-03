@@ -32,6 +32,24 @@ async function apiFetch(path: string, init: RequestInit = {}) {
   return response;
 }
 
+/**
+ * Resolves once the API answers /health. The API runs on a free plan that sleeps when idle and
+ * takes up to a minute to wake, so the login page waits on this before it lets anyone sign in.
+ */
+export async function apiWake(signal: AbortSignal): Promise<void> {
+  for (;;) {
+    try {
+      const response = await fetch(`${API_URL}/health`, { signal, cache: "no-store" });
+      if (response.ok) return;
+    } catch (err) {
+      if (signal.aborted) throw err;
+      // still booting (connection refused, 502 from the host): try again below
+    }
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (signal.aborted) throw signal.reason;
+  }
+}
+
 export type User = { id: number; email: string };
 
 export async function apiRegister(email: string, password: string): Promise<User> {
