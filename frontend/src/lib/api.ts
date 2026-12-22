@@ -39,7 +39,8 @@ async function apiFetch(path: string, init: RequestInit = {}) {
 export async function apiWake(signal: AbortSignal): Promise<void> {
   for (;;) {
     try {
-      const response = await fetch(`${API_URL}/health`, { signal, cache: "no-store" });
+      // Same-origin: next.config.ts proxies /api/wake to the API's /health (see the note there).
+      const response = await fetch("/api/wake", { signal, cache: "no-store" });
       if (response.ok) return;
     } catch (err) {
       if (signal.aborted) throw err;
